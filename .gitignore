@@ -1,0 +1,80 @@
+# ============================================================================
+# Entorno y secretos (NUNCA subir a Git)
+# ============================================================================
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Claves, certificados y volcados de base de datos
+*.pem
+*.key
+*.crt
+*.sql
+*.dump
+*.sqlite
+*.sqlite3
+
+# ============================================================================
+# Frontend (React / Vite / Node)
+# ============================================================================
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================================================================
+# Backend (Laravel / PHP / Composer)
+# ============================================================================
+backend/vendor/
+backend/public/build/
+backend/public/hot/
+backend/public/storage
+backend/storage/*.key
+backend/storage/logs/*
+!backend/storage/logs/.gitignore
+backend/storage/framework/cache/*
+!backend/storage/framework/cache/.gitignore
+backend/storage/framework/sessions/*
+!backend/storage/framework/sessions/.gitignore
+backend/storage/framework/views/*
+!backend/storage/framework/views/.gitignore
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitignore
+backend/.phpunit.result.cache
+backend/auth.json
+backend/Homestead.json
+backend/Homestead.yaml
+
+# ============================================================================
+# Docker / Datos persistentes locales
+# ============================================================================
+postgres_data/
+pgdata/
+*.pid
+docker-compose.override.yml
+
+# ============================================================================
+# Sistema operativo e IDE (Windows / macOS / VS Code / PhpStorm)
+# ============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

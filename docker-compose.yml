@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: snowdesk_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-snowdesk_management}
+      POSTGRES_USER: ${DB_USERNAME:-snowdesk_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-snowdesk_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgres/data
+    networks:
+      - snowdesk_network
+  
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: snowdesk_backend
+    restart: always
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_DATABASE=${DB_DATABASE:-snowdesk_management}
+      - DB_USERNAME=${DB_USERNAME:-snowdesk_user}
+      - DB_PASSWORD=${DB_PASSWORD:-snowdesk_password}
+    depends_on:
+      - postgres
+    networks:
+      - snowdesk_network
+
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: snowdesk_frontend
+    restart: always
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    networks:
+      - snowdesk_network
+  
+  nginx:
+    image: nginx:alpine
+    container_name: snowdesk_nginx
+    restart: always
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - backend
+    networks:
+      - snowdesk_network
+
+volumes:
+  pgdata:
+
+networks:
+  snowdesk_network:
+    driver: bridge
