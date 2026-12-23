@@ -46,7 +46,7 @@ export function SeasonDashboardPanel({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [downloading, setDownloading] = useState(false);
 
-  if (user.role !== 'chief') {
+  if (user.role !== 'admin') {
     return null;
   }
 

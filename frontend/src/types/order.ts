@@ -20,7 +20,6 @@ export interface OrderPerson {
   days_postponed: number;
   days_to_refund: number;
   has_helmet: boolean;
-  has_locker: boolean;
   individual_notes: string | null;
 }
 

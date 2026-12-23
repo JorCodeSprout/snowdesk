@@ -177,7 +177,6 @@ interface PersonSpec {
   days_used?: number;
   days_postponed?: number;
   has_helmet?: boolean;
-  has_locker?: boolean;
   individual_notes?: string;
 }
 
@@ -190,7 +189,6 @@ interface PersonItem {
   days_used: number;
   days_postponed: number;
   has_helmet: boolean;
-  has_locker: boolean;
   individual_notes: string;
 }
 
@@ -210,7 +208,6 @@ interface OrderFinancialSummary {
   totalPaidCents: number;
   totalConsumedCents: number;
   totalRefundCents: number;
-  hasLockerPending: boolean;
 }
 
 interface AuditEntry {
@@ -345,14 +342,12 @@ function calculateOrderFinancials(order: OrderItem): OrderFinancialSummary {
   let totalPaidCents = 0;
   let totalConsumedCents = 0;
   let totalRefundCents = 0;
-  let hasLockerPending = false;
 
   const lines: PersonLineSummary[] = (order.persons || []).map((p) => {
     const fin = calculatePersonFinancials(p);
     totalPaidCents += fin.paidCents;
     totalConsumedCents += fin.consumedCents;
     totalRefundCents += fin.refundCents;
-    if (p.has_locker) hasLockerPending = true;
 
     let usageType = '100% usado';
     if (p.days_used === 0) usageType = 'Sin usar (0 días)';
@@ -370,7 +365,6 @@ function calculateOrderFinancials(order: OrderItem): OrderFinancialSummary {
     totalPaidCents,
     totalConsumedCents,
     totalRefundCents,
-    hasLockerPending,
   };
 }
 
@@ -418,7 +412,6 @@ function buildPersons(specs: PersonSpec[]): PersonItem[] {
     days_used: Number(s.days_used) || 0,
     days_postponed: Number(s.days_postponed) || 0,
     has_helmet: Boolean(s.has_helmet),
-    has_locker: Boolean(s.has_locker),
     individual_notes: s.individual_notes || '',
   }));
 }
@@ -751,14 +744,14 @@ const INITIAL_REAL_ORDERS: OrderItem[] = [
     end_date: '2026-11-28',
     status: 'pending',
     created_at_real: '21/11/2026 19:55',
-    general_notes: 'Incluye guardaesquís en P1 y P2 (tarifa pendiente de configurar en sistema).',
+    general_notes: '',
     cancellation_reason: '',
     frozen_refund: null,
     audit_history: [
       {
         at: '21/11/2026 19:55',
         actor: 'Sistema Web',
-        text: 'Reserva creada con extras de casco y guardaesquís.',
+        text: 'Reserva creada con extras de casco.',
         is_admin_override: false,
       },
     ],
@@ -768,18 +761,16 @@ const INITIAL_REAL_ORDERS: OrderItem[] = [
         days_reserved: 5,
         days_used: 0,
         has_helmet: true,
-        has_locker: true,
-        individual_notes: 'Guardaesquís taquilla 14',
+        individual_notes: '',
       },
       {
         equipment_type: 'Snowboard - E. Completo',
         days_reserved: 5,
         days_used: 0,
         has_helmet: true,
-        has_locker: true,
-        individual_notes: 'Guardaesquís taquilla 15',
+        individual_notes: '',
       },
-      { equipment_type: 'Media - Ski + Bastón', days_reserved: 5, days_used: 0, has_helmet: false, has_locker: false },
+      { equipment_type: 'Media - Ski + Bastón', days_reserved: 5, days_used: 0, has_helmet: false, },
     ]),
   },
 ];
@@ -952,7 +943,6 @@ export default function App() {
   const [simPersonsCount, setSimPersonsCount] = useState<number>(2);
   const [simEquipment, setSimEquipment] = useState<string>('Media - E. Completo');
   const [simHasHelmet, setSimHasHelmet] = useState<boolean>(true);
-  const [simHasLocker, setSimHasLocker] = useState<boolean>(false);
 
   const isAdmin = currentUser?.role === 'admin';
   const isSubAdmin = currentUser?.role === 'sub_admin';
@@ -1574,7 +1564,6 @@ export default function App() {
       days_reserved: days,
       days_used: 0,
       has_helmet: simHasHelmet,
-      has_locker: simHasLocker,
       individual_notes: `P${i + 1} en simulación.`,
     }));
 
@@ -2333,7 +2322,6 @@ export default function App() {
                                   <strong className="text-neutral-950">{p.person_identifier}:</strong>{' '}
                                   {p.equipment_type}
                                   {p.has_helmet ? ' + Casco' : ''}
-                                  {p.has_locker ? ' + Guardaesquís' : ''}
                                 </span>
                                 <span className="text-[11px] font-medium text-neutral-500 shrink-0">
                                   {p.days_used}/{p.days_reserved}d
@@ -2640,26 +2628,7 @@ export default function App() {
                                     />
                                     <span className="font-medium text-neutral-800">Casco</span>
                                   </label>
-
-                                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      disabled={locked}
-                                      checked={person.has_locker}
-                                      onChange={(e) =>
-                                        updatePersonField(selectedOrder, person.id, 'has_locker', e.target.checked)
-                                      }
-                                      className="rounded border-neutral-400"
-                                    />
-                                    <span className="font-medium text-neutral-800">Guardaesquís</span>
-                                  </label>
                                 </div>
-
-                                {person.has_locker && (
-                                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1">
-                                    Guardaesquís activado: tarifa pendiente de configurar en el sistema.
-                                  </p>
-                                )}
 
                                 <div>
                                   <label className="block text-[11px] text-neutral-500 mb-0.5">
@@ -3078,12 +3047,6 @@ export default function App() {
                         </td>
                       ))}
                     </tr>
-                    <tr className="bg-amber-50/70">
-                      <td className="py-2.5 px-3 font-medium text-amber-950">Guardaesquís (extra)</td>
-                      <td colSpan={7} className="py-2.5 px-3 text-xs text-amber-900 font-medium">
-                        Tarifa pendiente de configurar en el sistema (no se calcula devolución automática).
-                      </td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -3138,7 +3101,6 @@ export default function App() {
                               <td className="py-2 px-2.5">
                                 {line.equipment_type}
                                 {line.has_helmet ? ' + Casco' : ''}
-                                {line.has_locker ? ' + Guardaesquís (tarifa pend.)' : ''}
                               </td>
                               <td className="py-2 px-2.5 text-center">
                                 <span className="px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-[11px]">
@@ -3156,13 +3118,6 @@ export default function App() {
                           ))}
                         </tbody>
                       </table>
-
-                      {summary.hasLockerPending && (
-                        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded text-xs text-amber-950">
-                          ⚠️ Nota: Este pedido incluye Guardaesquís cuya tarifa está pendiente de configurar y no se
-                          incluye en el cálculo automático.
-                        </div>
-                      )}
 
                       <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
                         <div className="space-y-1 text-xs">
@@ -3462,15 +3417,6 @@ export default function App() {
                     onChange={(e) => setSimHasHelmet(e.target.checked)}
                   />
                   <span>Incluir Casco</span>
-                </label>
-
-                <label className="flex items-center gap-2 pt-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={simHasLocker}
-                    onChange={(e) => setSimHasLocker(e.target.checked)}
-                  />
-                  <span>Incluir Guardaesquís</span>
                 </label>
               </div>
 

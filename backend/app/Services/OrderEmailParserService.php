@@ -14,7 +14,7 @@ class OrderEmailParserService
     {
         $text = $this->htmlToStructuredText($rawContent);
 
-        preg_match('/Nuevo pedido:\s*#?(\d+)/iu', $text, $orderMatch);
+        preg_match('/(?:Nuevo\s+pedido|Pedido|N[º°]?\s*pedido)\s*:?\s*#?\s*(\d+)/iu', $text, $orderMatch);
 
         $customer = [
             'first_name'  => $this->extractLine($text, 'Nombre'),
@@ -30,7 +30,7 @@ class OrderEmailParserService
 
         $items = $this->extractItems($text);
 
-        preg_match('/\bTOTAL\b[^\d\n]*([\d.,]+)\s*€/iu', $text, $totalMatch);
+        preg_match('/\bTOTAL\b[^\d\n]*([\d.,]+)\s*(?:€|EUR)?/iu', $text, $totalMatch);
         $totalDeclared = isset($totalMatch[1]) ? $this->parseEuro($totalMatch[1]) : null;
         $itemsSum = round(array_sum(array_column($items, 'price')), 2);
 
@@ -94,7 +94,6 @@ class OrderEmailParserService
         $xpath = new DOMXPath($dom);
         $lines = [];
 
-        // Procesar filas de tabla manteniendo columnas en la misma línea
         foreach ($xpath->query('//tr') as $tr) {
             if (!$tr instanceof DOMElement) {
                 continue;
@@ -113,7 +112,6 @@ class OrderEmailParserService
             }
         }
 
-        // Si no había tablas (o había texto fuera de tablas), recorrer bloques principales
         $bodyText = $this->nodeText($dom->documentElement);
         $merged = !empty($lines)
             ? implode("\n", $lines) . "\n" . $bodyText
@@ -131,7 +129,7 @@ class OrderEmailParserService
         for ($i = 0; $i < $count; $i++) {
             $line = trim($lines[$i]);
 
-            if (!preg_match('/^(Equipo\s+.+?)(?:\s*\|\s*([\d.,]+)\s*€)?$/iu', $line, $prodMatch)) {
+            if (!preg_match('/^(Equipo\s+.+?)(?:\s*\|\s*([\d.,]+)\s*(?:€|EUR)?)?$/iu', $line, $prodMatch)) {
                 continue;
             }
 
@@ -145,19 +143,18 @@ class OrderEmailParserService
                 continue;
             }
 
-            // El importe suele venir en la fila del cliente (alineado a la derecha en HTML)
             $price = $rowPrice;
-            if (preg_match('/^(.*?)(?:\s*\|\s*|\s+)([\d.,]+)\s*€\s*$/u', $personLine, $priceMatch)) {
+            if (preg_match('/^(.*?)(?:\s*\|\s*|\s+)([\d.,]+)\s*(?:€|EUR)\s*$/u', $personLine, $priceMatch)) {
                 $personLine = trim($priceMatch[1]);
                 $price = $this->parseEuro($priceMatch[2]);
-            } elseif ($price === null && preg_match('/([\d.,]+)\s*€\s*$/u', $specsLine, $specPriceMatch)) {
+            } elseif ($price === null && preg_match('/([\d.,]+)\s*(?:€|EUR)\s*$/u', $specsLine, $specPriceMatch)) {
                 $price = $this->parseEuro($specPriceMatch[1]);
             }
 
             $age = null;
             $gender = null;
             $renterName = $personLine;
-            if (preg_match('/^(.+?)\s*\((\d+)\s*años\)\.?\s*Sexo:\s*([^|\n]+)$/iu', $personLine, $personMatch)) {
+            if (preg_match('/^(.+?)\s*\((\d+)\s*años\)\.?\s*,?\s*Sexo:\s*([^|\n]+)$/iu', $personLine, $personMatch)) {
                 $renterName = trim($personMatch[1]);
                 $age = (int) $personMatch[2];
                 $gender = trim($personMatch[3]);
@@ -188,7 +185,8 @@ class OrderEmailParserService
     {
         $pattern = '/^' . preg_quote($label, '/') . '\s*:\s*(.+)$/imu';
         if (preg_match($pattern, $text, $match)) {
-            $value = preg_replace('/\s*\|\s*$/', '', trim($match[1]));
+            $value = preg_split('/\s*\|\s*/', trim($match[1]), 2)[0] ?? '';
+            $value = trim($value);
             return $value === '' ? null : $value;
         }
         return null;
@@ -232,7 +230,6 @@ class OrderEmailParserService
         $value = preg_replace('/ *\n */', "\n", $value);
         $value = preg_replace('/\n{3,}/', "\n\n", $value);
 
-        // Deduplicar líneas consecutivas idénticas tras mezclar tablas y texto
         $lines = explode("\n", trim($value));
         $deduped = [];
         foreach ($lines as $line) {

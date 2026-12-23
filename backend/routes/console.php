@@ -11,5 +11,5 @@ Artisan::command('inspire', function () {
 Schedule::command('snowdesk:fetch-emails --limit=25')
     ->everyFiveMinutes()
     ->withoutOverlapping(10)
-    ->onOneServer()
-    ->runInBackground();
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/fetch-emails.log'));

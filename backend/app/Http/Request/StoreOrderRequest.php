@@ -31,7 +31,6 @@ class StoreOrderRequest extends FormRequest
             'persons.*.days_postponed' => ['nullable', 'integer', 'min:0'],
             'persons.*.days_to_refund' => ['nullable', 'integer', 'min:0'],
             'persons.*.has_helmet' => ['required', 'boolean'],
-            'persons.*.has_locker' => ['required', 'boolean'],
             'persons.*.individual_notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

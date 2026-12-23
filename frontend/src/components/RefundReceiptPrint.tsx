@@ -33,7 +33,7 @@ export function RefundReceiptPrint({
   totalConsumedCents,
   totalRefundedCents,
 }: RefundReceiptPrintProps) {
-  if (user.role !== 'chief') {
+  if (user.role !== 'admin') {
     return null;
   }
 

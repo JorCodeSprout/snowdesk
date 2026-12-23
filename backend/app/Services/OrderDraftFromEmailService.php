@@ -58,11 +58,21 @@ class OrderDraftFromEmailService
 
             $order->persons()->delete();
 
-            foreach ($parsed['items'] as $item) {
+            $fallbackClientName = $clientName !== '' ? $clientName : 'Cliente';
+
+            foreach ($parsed['items'] as $index => $item) {
                 $product = (string) ($item['product_name'] ?? '');
-                $gamma = $this->detectGamma($product);
+                $level = isset($item['level']) ? (string) $item['level'] : null;
+
+                $gamma = $this->detectGamma($product, $level) ?? 'media';
                 $equipmentType = $this->detectEquipmentType($product);
                 $priceCents = (int) round(($item['price'] ?? 0) * 100);
+
+                $rawIdentifier = trim((string) ($item['renter_name'] ?? $fallbackClientName));
+                if ($rawIdentifier === '') {
+                    $rawIdentifier = 'Persona ' . ($index + 1);
+                }
+                $personIdentifier = mb_substr($rawIdentifier, 0, 120);
 
                 $metaNotes = implode(' | ', array_filter([
                     isset($item['age']) ? "{$item['age']} años" : null,
@@ -70,20 +80,19 @@ class OrderDraftFromEmailService
                     isset($item['height']) ? "Altura: {$item['height']}" : null,
                     isset($item['weight']) ? "Peso: {$item['weight']}" : null,
                     isset($item['shoe_size']) ? "Pie: {$item['shoe_size']}" : null,
-                    isset($item['level']) ? "Nivel: {$item['level']}" : null,
+                    $level ? "Nivel: {$level}" : null,
                     $priceCents > 0 ? "Importe línea: " . number_format($priceCents / 100, 2, ',', '.') . ' €' : null,
                 ]));
 
                 $order->persons()->create([
-                    'person_identifier' => $item['renter_name'] ?? $clientName,
-                    'gamma' => $gamma,
+                    'person_identifier' => $personIdentifier,
+                    'gamma' => mb_substr($gamma, 0, 50),
                     'equipment_type' => $equipmentType,
                     'days_reserved' => $daysReserved,
                     'days_used' => 0,
                     'days_postponed' => 0,
                     'days_to_refund' => 0,
                     'has_helmet' => str_contains(mb_strtolower($product), 'casco'),
-                    'has_locker' => str_contains(mb_strtolower($product), 'taquilla'),
                     'individual_notes' => $metaNotes !== '' ? $metaNotes : null,
                 ]);
             }
@@ -92,9 +101,10 @@ class OrderDraftFromEmailService
         });
     }
 
-    private function detectGamma(string $product): ?string
+    private function detectGamma(string $product, ?string $level = null): ?string
     {
         $text = mb_strtolower($product);
+
         if (str_contains($text, 'gama media')) {
             return 'media';
         }
@@ -102,8 +112,22 @@ class OrderDraftFromEmailService
             return 'alta';
         }
         if (str_contains($text, 'básica') || str_contains($text, 'basica')) {
-            return 'basica';
+            return 'basic';
         }
+
+        if ($level !== null && $level !== '') {
+            $lvl = mb_strtolower($level);
+            if (str_contains($lvl, 'iniciacion') || str_contains($lvl, 'bajo') || str_contains($lvl, 'principiante')) {
+                return 'basic';
+            }
+            if (str_contains($lvl, 'intermedio') || str_contains($lvl, 'medio')) {
+                return 'media';
+            }
+            if (str_contains($lvl, 'avanzado') || str_contains($lvl, 'experto') || str_contains($lvl, 'alto')) {
+                return 'alta';
+            }
+        }
+
         return null;
     }
 

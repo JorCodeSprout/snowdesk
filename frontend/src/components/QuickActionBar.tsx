@@ -30,10 +30,10 @@ export function QuickActionsBar({
   const [adminPassword, setAdminPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const isEmployeeOnRefunded = order.is_refunded && user.role !== 'chief';
+  const isEmployeeOnRefunded = order.is_refunded && user.role !== 'admin';
   const showRestoreMax =
     !order.is_refunded && CAN_RESTORE_MAX_STATUSES.includes(order.status) ||
-    (order.is_refunded && user.role === 'chief');
+    (order.is_refunded && user.role === 'admin');
 
   if (isEmployeeOnRefunded) {
     return (
@@ -115,7 +115,7 @@ export function QuickActionsBar({
             className="w-full border border-neutral-300 bg-white px-2.5 py-1.5 rounded text-black"
           />
 
-          {order.is_refunded && user.role === 'chief' && (
+          {order.is_refunded && user.role === 'admin' && (
             <input
               type="password"
               value={adminPassword}

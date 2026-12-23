@@ -15,16 +15,22 @@ class AuditService
         array $metadata = [],
         ?Request $request = null
     ): AuditLog {
+        $resolvedUserId = $userId ?? (!app()->runningInConsole() ? auth()->id() : null);
+
         $sanitized = collect($metadata)
             ->except(['password', 'current_password', 'new_password', 'password_confirmation'])
             ->all();
 
+        if (app()->runningInConsole() && !array_key_exists('source', $sanitized)) {
+            $sanitized['source'] = 'cli';
+        }
+
         return AuditLog::create([
-            'user_id' => $userId,
+            'user_id' => $resolvedUserId,
             'action' => $action,
             'target_type' => $targetType,
             'target_id' => $targetId,
-            'metadata' => $metadata,
+            'metadata' => $sanitized,
             'ip_address' => $request?->ip(),
             'created_at' => now(),
         ]);

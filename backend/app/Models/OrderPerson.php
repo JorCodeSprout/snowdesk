@@ -22,7 +22,6 @@ class OrderPerson extends Model
         'days_postponed',
         'days_to_refund',
         'has_helmet',
-        'has_locker',
         'individual_notes',
     ];
 
@@ -30,7 +29,6 @@ class OrderPerson extends Model
     {
         return [
             'has_helmet' => 'boolean',
-            'has_locker' => 'boolean',
         ];
     }
 
